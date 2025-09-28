@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PLO 6-Max Opening Ranges</title>
+  <style>
+    /* Base styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Light mode (default) */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background-color: #f8f9fa;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    /* Dark mode */
+    body.dark-mode {
+      color: #cdd6f4;
+      background-color: #1e1e2e;
+    }
+
+    .app-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header styles */
+    header {
+      position: sticky;
+      top: 0;
+      background-color: #fff;
+      padding: 15px 0;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      z-index: 10;
+      transition: background-color 0.3s, box-shadow 0.3s;
+    }
+
+    body.dark-mode header {
+      background-color: #181825;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    body.dark-mode h1 {
+      color: #89b4fa;
+    }
+
+    .search-container {
+      display: flex;
+      margin-bottom: 20px;
+    }
+
+    #search-input {
+      flex-grow: 1;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ddd;
+      border-radius: 4px 0 0 4px;
+      outline: none;
+      transition: border-color 0.3s, background-color 0.3s, color 0.3s;
+    }
+
+    body.dark-mode #search-input {
+      background-color: #313244;
+      color: #cdd6f4;
+      border-color: #45475a;
+    }
+
+    #search-input:focus {
+      border-color: #4A8FE7;
+    }
+
+    body.dark-mode #search-input:focus {
+      border-color: #89b4fa;
+    }
+
+    #clear-button {
+      padding: 10px 15px;
+      background-color: #4A8FE7;
+      color: white;
+      border: none;
+      border-radius: 0 4px 4px 0;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    body.dark-mode #clear-button {
+      background-color: #89b4fa;
+    }
+
+    #clear-button:hover {
+      background-color: #3a7fd6;
+    }
+
+    body.dark-mode #clear-button:hover {
+      background-color: #74a0f7;
+    }
+
+    /* Results container */
+    .results-container {
+      margin-top: 20px;
+    }
+
+    .initial-message, .no-results, .loading, .error-message {
+      text-align: center;
+      color: #666;
+      padding: 30px 0;
+    }
+
+    body.dark-mode .initial-message,
+    body.dark-mode .no-results,
+    body.dark-mode .loading,
+    body.dark-mode .error-message {
+      color: #bac2de;
+    }
+
+    .hand-group {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+      padding: 15px;
+      transition: background-color 0.3s, box-shadow 0.3s;
+    }
+
+    body.dark-mode .hand-group {
+      background-color: #313244;
+      border: 1px solid #45475a;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .hand-group h3 {
+      font-size: 18px;
+      margin-bottom: 15px;
+      text-transform: uppercase;
+    }
+
+    body.dark-mode .hand-group h3 {
+      color: #89b4fa;
+      border-bottom: 1px solid #45475a;
+      padding-bottom: 5px;
+    }
+
+    .hand-pattern {
+      display: flex;
+      align-items: center;
+      margin-bottom: 15px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #eee;
+    }
+
+    body.dark-mode .hand-pattern {
+      border-bottom: 1px solid #45475a;
+    }
+
+    .hand-pattern:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    /* Card visualization */
+    .hand-visualization {
+      display: flex;
+      margin-right: 20px;
+      flex-shrink: 0;
+      min-width: 140px;
+    }
+
+    /* Small card size */
+    .card.small-card {
+      width: 30px;
+      height: 42px;
+      font-size: 14px;
+      margin-right: 5px;
+      color: black;
+      text-shadow: none;
+      border-radius: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      text-transform: uppercase;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Position frequencies display */
+    .positions {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      flex-grow: 1;
+      max-width: 500px;
+    }
+
+    .position-frequency {
+      padding: 8px;
+      border-radius: 4px;
+      text-align: center;
+      font-weight: 500;
+      background-color: #f0f0f0;
+      transition: background-color 0.3s;
+    }
+
+    body.dark-mode .position-frequency {
+      background-color: #45475a;
+      color: #cdd6f4;
+    }
+
+    .position-frequency .position-name {
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+      opacity: 0.8;
+    }
+
+    .position-frequency .frequency {
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    /* Color coding for frequencies */
+    .freq-100 {
+      background-color: #4CAF50 !important;
+      color: white !important;
+    }
+
+    .freq-high {
+      background-color: #8BC34A !important;
+      color: white !important;
+    }
+
+    .freq-medium {
+      background-color: #FFC107 !important;
+      color: #333 !important;
+    }
+
+    .freq-low {
+      background-color: #FF9800 !important;
+      color: white !important;
+    }
+
+    .freq-zero {
+      background-color: #f0f0f0 !important;
+      color: #999 !important;
+    }
+
+    body.dark-mode .freq-zero {
+      background-color: #45475a !important;
+      color: #666 !important;
+    }
+
+    /* Theme toggle */
+    .theme-toggle {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #4A8FE7;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      transition: background-color 0.3s;
+    }
+
+    body.dark-mode .theme-toggle {
+      background-color: #89b4fa;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 600px) {
+      .hand-pattern {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      
+      .hand-visualization {
+        margin-right: 0;
+        margin-bottom: 10px;
+      }
+      
+      .positions {
+        width: 100%;
+        max-width: none;
+      }
+      
+      .card.small-card {
+        width: 25px;
+        height: 35px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <h1>PLO 6-Max Opening Ranges</h1>
+      <div class="search-container">
+        <input type="text" id="search-input" placeholder="Enter 1-4 card ranks (e.g., ak3t)" maxlength="4">
+        <button id="clear-button">Clear</button>
+      </div>
+    </header>
+    
+    <main>
+      <div id="results" class="results-container">
+        <!-- Results will be populated here -->
+        <div class="initial-message">Enter card ranks to see matching hands and opening frequencies</div>
+      </div>
+    </main>
+  </div>
+  
+  <script>
+    // Application state
+    const appState = {
+      hands: {},
+      patterns: {},
+      info: {},
+      isDataLoaded: false
+    };
+
+    // DOM elements
+    const searchInput = document.getElementById('search-input');
+    const clearButton = document.getElementById('clear-button');
+    const resultsContainer = document.getElementById('results');
+
+    // Initialize app
+    document.addEventListener('DOMContentLoaded', () => {
+      // Apply dark mode by default
+      document.body.classList.add('dark-mode');
+      
+      // Create theme toggle button
+      createThemeToggle();
+      
+      // Load the compressed JSON data
+      fetch('plo_6max_ranges.json') // Adjust filename as needed
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Network response was not ok');
+          }
+          return response.json();
+        })
+        .then(data => {
+          // Store the data in app state
+          appState.hands = data.hands;
+          appState.patterns = data.patterns;
+          appState.info = data.info || {};
+          appState.isDataLoaded = true;
+          
+          // Create index for faster searching
+          createSearchIndex();
+          
+          // Setup event listeners
+          setupEventListeners();
+        })
+        .catch(error => {
+          console.error('Error loading data:', error);
+          resultsContainer.innerHTML = `
+            <div class="error-message">
+              <p>Error loading data. Please check if the plo_6max_ranges.json file exists and is correctly formatted.</p>
+              <p>Technical details: ${error.message}</p>
+            </div>
+          `;
+        });
+    });
+
+    // Create search index for faster lookups
+    function createSearchIndex() {
+      appState.index = {};
+      
+      Object.keys(appState.hands).forEach(hand => {
+        // Convert to lowercase for case-insensitive indexing
+        const handLower = hand.toLowerCase();
+        
+        // Index by each character
+        for (const char of handLower) {
+          if (!appState.index[char]) {
+            appState.index[char] = [];
+          }
+          if (!appState.index[char].includes(hand)) {
+            appState.index[char].push(hand);
+          }
+        }
+      });
+    }
+
+    // Create theme toggle button
+    function createThemeToggle() {
+      const toggleButton = document.createElement('button');
+      toggleButton.className = 'theme-toggle';
+      toggleButton.innerHTML = '🌓';
+      toggleButton.setAttribute('aria-label', 'Toggle dark mode');
+      toggleButton.setAttribute('title', 'Toggle dark mode');
+      
+      toggleButton.addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+      });
+      
+      document.body.appendChild(toggleButton);
+    }
+
+    // Setup event listeners
+    function setupEventListeners() {
+      // Handle input changes
+      searchInput.addEventListener('input', debounce(handleSearch, 100));
+
+      // Handle clear button
+      clearButton.addEventListener('click', () => {
+        searchInput.value = '';
+        resultsContainer.innerHTML = '<div class="initial-message">Enter card ranks to see matching hands and opening frequencies</div>';
+        searchInput.focus();
+      });
+
+      // Handle Delete key press on search input
+      searchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Delete') {
+          searchInput.value = '';
+          resultsContainer.innerHTML = '<div class="initial-message">Enter card ranks to see matching hands and opening frequencies</div>';
+        }
+      });
+    }
+
+    // Handle search input
+    function handleSearch() {
+      const query = searchInput.value.trim();
+      
+      if (!query) {
+        resultsContainer.innerHTML = '<div class="initial-message">Enter card ranks to see matching hands and opening frequencies</div>';
+        return;
+      }
+      
+      if (!appState.isDataLoaded) {
+        resultsContainer.innerHTML = '<div class="loading">Loading data...</div>';
+        return;
+      }
+      
+      // Convert to lowercase for case-insensitive search
+      const queryLower = query.toLowerCase();
+      
+      // Create a frequency map of the search chars
+      const searchFrequency = {};
+      for (const char of queryLower) {
+        searchFrequency[char] = (searchFrequency[char] || 0) + 1;
+      }
+      
+      // Find matching rank combinations
+      let matches = [];
+      
+      // If we have at least one search term
+      if (queryLower.length > 0) {
+        // Start with all hands containing the first unique search term
+        const firstChar = Object.keys(searchFrequency)[0];
+        const initialCandidates = appState.index[firstChar] || [];
+        
+        // Check each candidate to ensure it contains the right frequency of each character
+        matches = initialCandidates.filter(hand => {
+          const handLower = hand.toLowerCase();
+          // Check if all characters in search are in the hand with correct frequency
+          for (const [char, count] of Object.entries(searchFrequency)) {
+            // Count occurrences of this character in the hand
+            const charCountInHand = (handLower.match(new RegExp(char, 'g')) || []).length;
+            
+            // If we don't have enough of this character, or require exact matches when all 4 ranks are specified
+            if (charCountInHand < count || (queryLower.length === 4 && charCountInHand > count)) {
+              return false;
+            }
+          }
+          return true;
+        });
+      }
+      
+      // Display the results
+      displayResults(matches);
+    }
+
+    // Display search results
+    function displayResults(matches) {
+      if (matches.length === 0) {
+        resultsContainer.innerHTML = '<div class="no-results">No matching hands found</div>';
+        return;
+      }
+      
+      // Clear the results container
+      resultsContainer.innerHTML = '';
+      
+      // Group matches by rank combination
+      matches.forEach(rankCombo => {
+        const handContainer = document.createElement('div');
+        handContainer.className = 'hand-group';
+        
+        const header = document.createElement('h3');
+        header.textContent = rankCombo;
+        handContainer.appendChild(header);
+        
+        // Get suitedness patterns for this rank combo
+        const patterns = appState.hands[rankCombo];
+        
+        // Check if patterns exist for this rank combo
+        if (!patterns) {
+          const noPatternMsg = document.createElement('div');
+          noPatternMsg.className = 'no-pattern';
+          noPatternMsg.textContent = 'No pattern data available for this combination';
+          handContainer.appendChild(noPatternMsg);
+          resultsContainer.appendChild(handContainer);
+          return;
+        }
+        
+        // Define the order of patterns (same as original)
+        const patternOrder = {
+          '4': 1, // double (first)
+          '5': 2, // single_high (second)
+          '6': 3, // single_low (third)
+          '2': 4, // trip_high (fourth) 
+          '3': 5, // trip_low (fifth)
+          '1': 6, // mono (sixth)
+          '7': 7  // rainbow (last)
+        };
+        
+        // Convert to array and sort by custom order
+        const sortedPatterns = Object.entries(patterns)
+          .sort((a, b) => {
+            const orderA = patternOrder[a[0]] || 999;
+            const orderB = patternOrder[b[0]] || 999;
+            return orderA - orderB;
+          });
+        
+        // Create elements for each suitedness pattern
+        sortedPatterns.forEach(([patternId, data]) => {
+          const patternElement = document.createElement('div');
+          patternElement.className = 'hand-pattern';
+          
+          // Add the visualization
+          patternElement.innerHTML = renderHandVisualization(rankCombo, patternId);
+          
+          // Add the position frequencies
+          patternElement.innerHTML += renderPositionFrequencies(data);
+          
+          handContainer.appendChild(patternElement);
+        });
+        
+        resultsContainer.appendChild(handContainer);
+      });
+    }
+
+    // Render hand visualization
+    function renderHandVisualization(rankCombo, patternId) {
+      // Convert the numeric patternId to the corresponding pattern type
+      const patternTypes = {
+        '1': 'mono',
+        '2': 'trip_high',
+        '3': 'trip_low',
+        '4': 'double',
+        '5': 'single_high',
+        '6': 'single_low',
+        '7': 'rainbow'
+      };
+      
+      const patternType = patternTypes[patternId] || 'rainbow';
+      const cards = rankCombo.split('');
+      
+      // Define card colors based on the suitedness pattern
+      try {
+        const cardColors = getColorsForPattern(patternType, cards);
+        
+        // Create the card elements with the small-card class
+        const cardElements = cards.map((rank, index) => 
+          `<div class="card small-card" style="background-color: ${cardColors[index]}">
+             ${rank.toUpperCase()}
+           </div>`
+        ).join('');
+        
+        return `<div class="hand-visualization">${cardElements}</div>`;
+      } catch (error) {
+        console.error(`Error rendering ${rankCombo} with pattern ${patternType}:`, error.message);
+        
+        // ERROR INDICATOR: Bright pink cards with error message
+        const errorColor = '#FF00FF';
+        
+        const cardElements = cards.map((rank) => 
+          `<div class="card small-card" style="background-color: ${errorColor}; border: 2px dashed red;">
+             ${rank.toUpperCase()}
+           </div>`
+        ).join('');
+        
+        return `
+          <div class="hand-visualization-error">
+            <div class="hand-visualization">${cardElements}</div>
+            <div class="pattern-error-message" style="color: red; font-size: 12px; margin-top: 5px;">
+              Error with pattern: ${patternType}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Render position frequencies
+    function renderPositionFrequencies(data) {
+      // Check if we have opening data
+      if (!data || !data.open) {
+        return `<div class="positions"><div class="no-actions">No opening data available</div></div>`;
+      }
+      
+      const positions = ['UTG', 'MP', 'CO', 'Btn', 'SB'];
+      const openData = data.open;
+      
+      // Create position frequency elements
+      const positionElements = positions.map(pos => {
+        const frequency = openData[pos] || 0;
+        const freqClass = getFrequencyClass(frequency);
+        
+        return `
+          <div class="position-frequency ${freqClass}">
+            <div class="position-name">${pos}</div>
+            <div class="frequency">${frequency}%</div>
+          </div>
+        `;
+      }).join('');
+      
+      return `<div class="positions">${positionElements}</div>`;
+    }
+
+    // Get CSS class based on frequency value
+    function getFrequencyClass(frequency) {
+      if (frequency === 100) return 'freq-100';
+      if (frequency >= 75) return 'freq-high';
+      if (frequency >= 40) return 'freq-medium';
+      if (frequency > 0) return 'freq-low';
+      return 'freq-zero';
+    }
+
+    // Get colors for pattern with correct card constraints
+    function getColorsForPattern(pattern, cards) {
+      // Color mapping (with better contrast for dark mode)
+      const colors = {
+        club: '#6FBD66',    // Green (g)
+        heart: '#FF6B70',   // Red (r)
+        diamond: '#5B9FF7', // Blue (b)
+        spade: '#FFD866',   // Yellow (y)
+        error: '#FF00FF'    // Pink (for errors)
+      };
+      
+      // Determine the rank pattern (ABCD, AABC, etc.)
+      const rankPattern = determineRankPattern(cards);
+      
+      // Define color patterns for each combination
+      const colorPatterns = {
+        'ABCD': {
+          'double': 'grgr',
+          'single_high': 'ggrb',
+          'single_low': 'grbb',
+          'trip_high': 'gggr',
+          'trip_low': 'grrr',
+          'mono': 'yyyy',
+          'rainbow': 'grby'
+        },
+        'AABB': {
+          'double': 'grgr',
+          'single_high': 'grgb',
+          'single_low': 'error',
+          'trip_high': 'error',
+          'trip_low': 'error',
+          'mono': 'error',
+          'rainbow': 'grby'
+        },
+        'AABC': {
+          'double': 'grgr',
+          'single_high': 'grgb',
+          'single_low': 'grbb',
+          'trip_high': 'rggg',
+          'trip_low': 'error',
+          'mono': 'error',
+          'rainbow': 'grby'
+        },
+        'ABBC': {
+          'double': 'grgr',
+          'single_high': 'ggrb',
+          'single_low': 'grbb',
+          'trip_high': 'grgg',
+          'trip_low': 'error',
+          'mono': 'error',
+          'rainbow': 'grby'
+        },
+        'ABCC': {
+          'double': 'grgr',
+          'single_high': 'ggrb',
+          'single_low': 'grrb',
+          'trip_high': 'gggr',
+          'trip_low': 'error',
+          'mono': 'error',
+          'rainbow': 'grby'
+        },
+        'AAAB': {
+          'double': 'error',
+          'single_high': 'grbg',
+          'single_low': 'error',
+          'trip_high': 'error',
+          'trip_low': 'error',
+          'mono': 'error',
+          'rainbow': 'grby'
+        },
+        'ABBB': {
+          'double': 'error',
+          'single_high': 'grbg',
+          'single_low': 'error',
+          'trip_high': 'error',
+          'trip_low': 'error',
+          'mono': 'error',
+          'rainbow': 'grby'
+        },
+        'AAAA': {
+          'double': 'error',
+          'single_high': 'error',
+          'single_low': 'error',
+          'trip_high': 'error',
+          'trip_low': 'error',
+          'mono': 'error',
+          'rainbow': 'grby'
+        }
+      };
+      
+      // Get the color pattern for this combination
+      const colorPattern = colorPatterns[rankPattern]?.[pattern];
+      
+      // If it's an error pattern or undefined, return all error colors
+      if (colorPattern === 'error' || !colorPattern) {
+        return Array(cards.length).fill(colors.error);
+      }
+      
+      // Map color codes to actual colors
+      const colorMap = {
+        'g': colors.club,
+        'r': colors.heart,
+        'b': colors.diamond,
+        'y': colors.spade
+      };
+      
+      // Create the result array with the appropriate colors
+      return colorPattern.split('').map(colorCode => colorMap[colorCode]);
+    }
+
+    // Helper function to determine the rank pattern
+    function determineRankPattern(cards) {
+      // Define rank value mapping for comparison
+      const rankValues = {
+        '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, 
+        'T': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14
+      };
+      
+      // If some ranks aren't in our mapping, convert to uppercase
+      const normalizedCards = cards.map(card => card.toUpperCase());
+      
+      // Sort cards by rank in descending order (A is highest)
+      const sortedCards = [...normalizedCards].sort((a, b) => rankValues[b] - rankValues[a]);
+      
+      // Count occurrences of each rank after sorting
+      const rankCounts = {};
+      for (const rank of sortedCards) {
+        rankCounts[rank] = (rankCounts[rank] || 0) + 1;
+      }
+      
+      // Get unique ranks in sorted order
+      const uniqueRanks = [];
+      for (const rank of sortedCards) {
+        if (!uniqueRanks.includes(rank)) {
+          uniqueRanks.push(rank);
+        }
+      }
+      
+      // Create pattern string
+      let patternString = '';
+      for (const rank of sortedCards) {
+        patternString += String.fromCharCode(65 + uniqueRanks.indexOf(rank));
+      }
+      
+      // Return the appropriate pattern
+      if (patternString === 'AAAA') {
+        return 'AAAA';
+      } else if (patternString === 'AAAB') {
+        return 'AAAB';
+      } else if (patternString === 'ABBB') {
+        return 'ABBB';
+      } else if (patternString === 'AABB') {
+        return 'AABB';
+      } else if (patternString === 'AABC') {
+        return 'AABC';
+      } else if (patternString === 'ABBC') {
+        return 'ABBC';
+      } else if (patternString === 'ABCC') {
+        return 'ABCC';
+      } else {
+        return 'ABCD';
+      }
+    }
+
+    // Debounce function to limit how often a function is called
+    function debounce(func, wait) {
+      let timeout;
+      return function() {
+        const context = this;
+        const args = arguments;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+          func.apply(context, args);
+        }, wait);
+      };
+    }
+  </script>
+</body>
+</html>
